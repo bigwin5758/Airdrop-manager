@@ -1,0 +1,812 @@
+import { useState, useEffect } from "react";
+
+// ─── Icons ───────────────────────────────────────────────────────────────────
+const Icons = {
+  Solana: () => (
+    <svg viewBox="0 0 128 128" width="20" height="20" fill="none">
+      <defs>
+        <linearGradient id="sol" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#9945FF" />
+          <stop offset="100%" stopColor="#14F195" />
+        </linearGradient>
+      </defs>
+      <path d="M22 88h84l-22 18H0z" fill="url(#sol)" />
+      <path d="M22 22h84l-22 18H0z" fill="url(#sol)" />
+      <path d="M106 55H22L0 73h84z" fill="url(#sol)" />
+    </svg>
+  ),
+  Base: () => (
+    <svg viewBox="0 0 128 128" width="20" height="20" fill="none">
+      <circle cx="64" cy="64" r="64" fill="#0052FF" />
+      <path d="M64 20C39.7 20 20 39.7 20 64s19.7 44 44 44c20.7 0 38-14.4 42.8-33.7H64V53.7h58.5C121 30.2 94.8 20 64 20z" fill="white" />
+    </svg>
+  ),
+  Airdrop: () => (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M12 2L8 8H4l8 14 8-14h-4z" />
+    </svg>
+  ),
+  Wallet: () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="2" y="7" width="20" height="14" rx="2" />
+      <path d="M16 11a2 2 0 0 1 0 4" />
+      <path d="M2 11V7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4" />
+    </svg>
+  ),
+  Twitter: () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  ),
+  Check: () => (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  ),
+  Copy: () => (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="9" y="9" width="13" height="13" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  ),
+  Search: () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+    </svg>
+  ),
+  Loader: () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="spin">
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+  ),
+  Send: () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+      <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </svg>
+  ),
+  Trash: () => (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+      <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" />
+    </svg>
+  ),
+  Plus: () => (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5">
+      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  ),
+  Info: () => (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+    </svg>
+  ),
+  Trophy: () => (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2z" />
+    </svg>
+  ),
+};
+
+// ─── Mock Data Generators ─────────────────────────────────────────────────────
+const generateHolders = (count = 12) => {
+  const walletPrefixes = ["7xKp", "9mZq", "3nBv", "5tRw", "8yLs", "2cFd", "6gHj", "4kNm", "1pQr", "0wEx"];
+  return Array.from({ length: count }, (_, i) => ({
+    id: i + 1,
+    address: `${walletPrefixes[i % walletPrefixes.length]}...${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+    fullAddress: `${walletPrefixes[i % walletPrefixes.length]}XYZ${Math.random().toString(36).slice(2, 10)}`,
+    balance: Math.floor(Math.random() * 1000000) + 10000,
+    percentage: (Math.random() * 5 + 0.01).toFixed(3),
+    selected: true,
+    allocation: 0,
+  }));
+};
+
+const generateSocialPosts = (ticker) => {
+  const users = ["@crypto_whale", "@defi_ninja", "@moonhunter", "@solana_dev", "@basechain_fan", "@web3_trader", "@nft_collector", "@degen_ape"];
+  const templates = [
+    `Just aped into $${ticker}! This is going to moon 🚀 #crypto #solana`,
+    `$${ticker} is the next 100x gem. Don't sleep on this! LFG 🔥`,
+    `Bought more $${ticker} today. The fundamentals are insane 💎🙌`,
+    `$${ticker} breaking out! Chart looks bullish AF 📈`,
+    `Why $${ticker} is my biggest bag right now — a thread 🧵`,
+    `$${ticker} just partnered with a major protocol. Huge news! 🎉`,
+    `Got early access to $${ticker}. This project is revolutionary 🌊`,
+    `$${ticker} community is the strongest in crypto rn. Bullish! 💪`,
+  ];
+  return users.map((user, i) => ({
+    id: i + 1,
+    username: user,
+    content: templates[i],
+    likes: Math.floor(Math.random() * 50000) + 1000,
+    retweets: Math.floor(Math.random() * 15000) + 200,
+    replies: Math.floor(Math.random() * 3000) + 50,
+    views: Math.floor(Math.random() * 500000) + 10000,
+    impact: 0,
+    selected: true,
+    allocation: 0,
+    postedAt: new Date(Date.now() - Math.random() * 86400000 * 7).toISOString(),
+  }));
+};
+
+const computeImpact = (post) => {
+  const score = post.likes * 2 + post.retweets * 3 + post.views * 0.01 + post.replies * 1.5;
+  return Math.round(score);
+};
+
+const formatNum = (n) => {
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
+  if (n >= 1_000) return (n / 1_000).toFixed(1) + "K";
+  return n.toString();
+};
+
+const formatAddr = (addr) => addr;
+
+// ─── Main App ─────────────────────────────────────────────────────────────────
+export default function AirdropManager() {
+  const [network, setNetwork] = useState("solana");
+  const [tab, setTab] = useState("holder"); // "holder" | "social"
+  const [caInput, setCaInput] = useState("");
+  const [tokenInfo, setTokenInfo] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [holders, setHolders] = useState([]);
+  const [socialPosts, setSocialPosts] = useState([]);
+  const [airdropToken, setAirdropToken] = useState("");
+  const [airdropAmount, setAirdropAmount] = useState("");
+  const [minBalance, setMinBalance] = useState("");
+  const [minLikes, setMinLikes] = useState("500");
+  const [minViews, setMinViews] = useState("10000");
+  const [distMode, setDistMode] = useState("equal"); // equal | weighted | custom
+  const [status, setStatus] = useState(null);
+  const [step, setStep] = useState(1); // 1=input, 2=review, 3=distribute, 4=done
+  const [copiedId, setCopiedId] = useState(null);
+  const [txList, setTxList] = useState([]);
+  const [socialSearchLoading, setSocialSearchLoading] = useState(false);
+  const [socialTicker, setSocialTicker] = useState("");
+
+  const network_cfg = {
+    solana: { name: "Solana", color: "#9945FF", accent: "#14F195", label: "SOL" },
+    base: { name: "Base", color: "#0052FF", accent: "#60a5fa", label: "ETH" },
+  };
+  const nc = network_cfg[network];
+
+  // ── Lookup token ──
+  const lookupToken = async () => {
+    if (!caInput.trim()) return;
+    setLoading(true);
+    setStatus(null);
+    setHolders([]);
+    setTokenInfo(null);
+    await new Promise((r) => setTimeout(r, 1400));
+    const ticker = caInput.startsWith("$") ? caInput.slice(1).toUpperCase() : caInput.length > 20 ? "TOKEN" : caInput.toUpperCase();
+    setTokenInfo({
+      name: ticker === "TOKEN" ? "Unknown Token" : ticker + " Token",
+      ticker,
+      ca: caInput.length > 20 ? caInput : `${caInput}xxxxxxxxxxxxxxxxxxxxxxxxxxxx`.slice(0, 44),
+      holders: Math.floor(Math.random() * 5000) + 500,
+      supply: Math.floor(Math.random() * 1_000_000_000) + 1_000_000,
+      price: (Math.random() * 0.01).toFixed(6),
+      network,
+    });
+    const raw = generateHolders(15);
+    setHolders(raw);
+    setLoading(false);
+    setStep(2);
+  };
+
+  // ── Search social posts ──
+  const searchSocial = async () => {
+    if (!socialTicker.trim()) return;
+    setSocialSearchLoading(true);
+    setSocialPosts([]);
+    await new Promise((r) => setTimeout(r, 1600));
+    const ticker = socialTicker.startsWith("$") ? socialTicker.slice(1).toUpperCase() : socialTicker.toUpperCase();
+    const raw = generateSocialPosts(ticker).map((p) => ({ ...p, impact: computeImpact(p) }));
+    const sorted = raw.sort((a, b) => b.impact - a.impact);
+    setSocialPosts(sorted);
+    setSocialSearchLoading(false);
+    setStep(2);
+  };
+
+  // ── Filter holders ──
+  const filteredHolders = holders.filter((h) =>
+    minBalance ? h.balance >= parseInt(minBalance) : true
+  );
+
+  // ── Filter social ──
+  const filteredPosts = socialPosts.filter(
+    (p) =>
+      (!minLikes || p.likes >= parseInt(minLikes)) &&
+      (!minViews || p.views >= parseInt(minViews))
+  );
+
+  // ── Calculate allocations ──
+  const calcAllocations = (items, field = "balance") => {
+    const selected = items.filter((i) => i.selected);
+    if (!selected.length || !airdropAmount) return items;
+    const total = parseFloat(airdropAmount);
+    if (distMode === "equal") {
+      const each = total / selected.length;
+      return items.map((i) => ({ ...i, allocation: i.selected ? +each.toFixed(4) : 0 }));
+    } else {
+      const sum = selected.reduce((a, b) => a + (b[field] || 0), 0);
+      return items.map((i) => ({
+        ...i,
+        allocation: i.selected ? +((i[field] / sum) * total).toFixed(4) : 0,
+      }));
+    }
+  };
+
+  const holdersWithAlloc = calcAllocations(filteredHolders, "balance");
+  const socialWithAlloc = calcAllocations(filteredPosts, "impact");
+
+  const selectedHolders = holdersWithAlloc.filter((h) => h.selected);
+  const selectedSocial = socialWithAlloc.filter((p) => p.selected);
+
+  const toggleHolder = (id) =>
+    setHolders((prev) => prev.map((h) => (h.id === id ? { ...h, selected: !h.selected } : h)));
+  const togglePost = (id) =>
+    setSocialPosts((prev) => prev.map((p) => (p.id === id ? { ...p, selected: !p.selected } : p)));
+
+  // ── Execute airdrop ──
+  const executeAirdrop = async () => {
+    setStep(3);
+    setStatus("sending");
+    const recipients = tab === "holder" ? selectedHolders : selectedSocial;
+    const txs = [];
+    for (let i = 0; i < recipients.length; i++) {
+      await new Promise((r) => setTimeout(r, 300 + Math.random() * 200));
+      const tx = {
+        id: i + 1,
+        to: tab === "holder" ? recipients[i].address : recipients[i].username,
+        amount: recipients[i].allocation,
+        hash: `${Math.random().toString(36).slice(2, 10)}...${Math.random().toString(36).slice(2, 6)}`,
+        status: Math.random() > 0.08 ? "success" : "failed",
+      };
+      txs.push(tx);
+      setTxList([...txs]);
+    }
+    setStatus("done");
+    setStep(4);
+  };
+
+  const copyToClipboard = (text, id) => {
+    navigator.clipboard.writeText(text).catch(() => {});
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const reset = () => {
+    setCaInput(""); setTokenInfo(null); setHolders([]); setSocialPosts([]);
+    setAirdropToken(""); setAirdropAmount(""); setTxList([]);
+    setStatus(null); setStep(1); setSocialTicker("");
+  };
+
+  // ── Styles ────────────────────────────────────────────────────────────────
+  const css = `
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    *{box-sizing:border-box;margin:0;padding:0}
+    .app{min-height:100vh;background:#070B14;color:#e2e8f0;font-family:'Space Grotesk',sans-serif;padding:16px}
+    .spin{animation:spin 1s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .fade-in{animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    /* Network pill */
+    .net-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+    .net-pill{display:flex;background:#0d1424;border:1px solid #1e2940;border-radius:12px;padding:4px;gap:4px}
+    .net-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:none;background:transparent;color:#64748b;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;font-family:inherit}
+    .net-btn.active{background:var(--nc);color:#fff}
+    .net-btn:hover:not(.active){background:#1e2940;color:#94a3b8}
+    /* Header */
+    .header{text-align:center;margin-bottom:24px}
+    .header h1{font-size:26px;font-weight:700;letter-spacing:-.5px;background:linear-gradient(135deg,#e2e8f0,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+    .header p{font-size:13px;color:#475569}
+    /* Tab */
+    .tab-row{display:flex;background:#0d1424;border:1px solid #1e2940;border-radius:12px;padding:4px;margin-bottom:20px;gap:4px}
+    .tab-btn{flex:1;padding:8px;border:none;border-radius:8px;background:transparent;color:#64748b;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px}
+    .tab-btn.active{background:var(--nc);color:#fff}
+    /* Card */
+    .card{background:#0d1424;border:1px solid #1e2940;border-radius:16px;padding:18px;margin-bottom:16px}
+    .card-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:#475569;margin-bottom:12px}
+    /* Input */
+    .input-row{display:flex;gap:8px}
+    .inp{flex:1;background:#070B14;border:1px solid #1e2940;border-radius:10px;padding:10px 14px;color:#e2e8f0;font-size:14px;outline:none;font-family:inherit;transition:.2s}
+    .inp:focus{border-color:var(--nc)}
+    .inp::placeholder{color:#334155}
+    .btn{padding:10px 18px;border-radius:10px;border:none;background:var(--nc);color:#fff;font-weight:600;font-size:13px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:6px;font-family:inherit;white-space:nowrap}
+    .btn:hover{opacity:.88;transform:translateY(-1px)}
+    .btn:active{transform:none}
+    .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+    .btn-ghost{background:transparent;border:1px solid #1e2940;color:#94a3b8}
+    .btn-ghost:hover{background:#1e2940;color:#e2e8f0;transform:translateY(-1px)}
+    .btn-danger{background:#7f1d1d;color:#fca5a5}
+    /* Token info */
+    .token-info{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+    .token-stat{background:#070B14;border:1px solid #1e2940;border-radius:10px;padding:10px 14px;flex:1;min-width:110px}
+    .token-stat-label{font-size:11px;color:#475569;margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px}
+    .token-stat-val{font-size:15px;font-weight:700;font-family:'JetBrains Mono',monospace}
+    .token-stat-val.green{color:#14F195}
+    .token-stat-val.purple{color:#a855f7}
+    /* Table */
+    .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid #1e2940}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#475569;border-bottom:1px solid #1e2940;background:#0a1020;font-weight:600}
+    td{padding:9px 12px;border-bottom:1px solid #0d1424;color:#cbd5e1;vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:#0a1020}
+    .mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+    /* Badge */
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600}
+    .badge-green{background:#052e16;color:#14F195}
+    .badge-red{background:#7f1d1d;color:#fca5a5}
+    .badge-blue{background:#0d2057;color:#60a5fa}
+    .badge-purple{background:#2d0d5e;color:#a855f7}
+    /* Impact bar */
+    .impact-bar{height:5px;border-radius:3px;background:#1e2940;margin-top:4px}
+    .impact-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--nc),var(--accent))}
+    /* Checkbox */
+    .chk{width:16px;height:16px;accent-color:var(--nc);cursor:pointer}
+    /* Steps */
+    .steps{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:20px}
+    .step-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #1e2940;color:#475569;transition:.3s}
+    .step-dot.done{background:var(--accent);border-color:var(--accent);color:#000}
+    .step-dot.active{background:var(--nc);border-color:var(--nc);color:#fff}
+    .step-line{flex:1;height:2px;background:#1e2940;max-width:40px;border-radius:1px}
+    .step-line.done{background:var(--accent)}
+    /* Tx list */
+    .tx-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #0d1424}
+    .tx-item:last-child{border-bottom:none}
+    /* Summary */
+    .summary-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #0d1424}
+    .summary-row:last-child{border-bottom:none}
+    /* Filter row */
+    .filter-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+    .filter-label{font-size:12px;color:#475569;white-space:nowrap}
+    .inp-sm{background:#070B14;border:1px solid #1e2940;border-radius:8px;padding:6px 10px;color:#e2e8f0;font-size:13px;outline:none;font-family:inherit;width:110px}
+    .inp-sm:focus{border-color:var(--nc)}
+    /* Select */
+    select{background:#070B14;border:1px solid #1e2940;border-radius:8px;padding:6px 10px;color:#e2e8f0;font-size:13px;outline:none;font-family:inherit;cursor:pointer}
+    select:focus{border-color:var(--nc)}
+    /* Done animation */
+    .done-icon{width:64px;height:64px;background:linear-gradient(135deg,var(--nc),var(--accent));border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:28px}
+    /* Alloc preview */
+    .alloc-total{text-align:right;font-size:12px;color:#475569;margin-top:8px}
+    .alloc-total span{color:var(--accent);font-weight:700}
+  `;
+
+  const vars = { "--nc": nc.color, "--accent": nc.accent };
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  return (
+    <div className="app" style={vars}>
+      <style>{css}</style>
+
+      {/* Header */}
+      <div className="header">
+        <h1>⬡ Airdrop Manager</h1>
+        <p>Distribute tokens to holders & high-impact social accounts</p>
+      </div>
+
+      {/* Network selector */}
+      <div className="net-bar">
+        <div className="net-pill">
+          {["solana", "base"].map((n) => (
+            <button
+              key={n}
+              className={`net-btn${network === n ? " active" : ""}`}
+              style={network === n ? { background: network_cfg[n].color } : {}}
+              onClick={() => { setNetwork(n); reset(); }}
+            >
+              {n === "solana" ? <Icons.Solana /> : <Icons.Base />}
+              {network_cfg[n].name}
+            </button>
+          ))}
+        </div>
+        {step > 1 && (
+          <button className="btn btn-ghost" style={{ fontSize: 12, padding: "6px 12px" }} onClick={reset}>
+            ↩ Reset
+          </button>
+        )}
+      </div>
+
+      {/* Step indicator */}
+      <div className="steps">
+        {["Input", "Review", "Send", "Done"].map((label, i) => {
+          const s = i + 1;
+          const cls = step > s ? "done" : step === s ? "active" : "";
+          return (
+            <div key={s} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ textAlign: "center" }}>
+                <div className={`step-dot ${cls}`}>
+                  {step > s ? <Icons.Check /> : s}
+                </div>
+                <div style={{ fontSize: 10, color: "#475569", marginTop: 2 }}>{label}</div>
+              </div>
+              {i < 3 && <div className={`step-line${step > s ? " done" : ""}`} />}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ── STEP 1: Input ── */}
+      {step === 1 && (
+        <div className="fade-in">
+          {/* Tab */}
+          <div className="tab-row">
+            <button className={`tab-btn${tab === "holder" ? " active" : ""}`} onClick={() => setTab("holder")}>
+              <Icons.Wallet /> Holder Airdrop
+            </button>
+            <button className={`tab-btn${tab === "social" ? " active" : ""}`} onClick={() => setTab("social")}>
+              <Icons.Twitter /> Social Airdrop
+            </button>
+          </div>
+
+          {tab === "holder" ? (
+            <div className="card">
+              <div className="card-title">🔍 Token Lookup — {nc.name}</div>
+              <p style={{ fontSize: 12, color: "#475569", marginBottom: 12 }}>
+                Enter a Contract Address (CA) or ticker symbol (e.g. $BONK) to fetch top holders.
+              </p>
+              <div className="input-row">
+                <input
+                  className="inp"
+                  placeholder={network === "solana" ? "CA or $TICKER — e.g. DezXAZ8z..." : "CA or $TICKER — e.g. 0x833589f..."}
+                  value={caInput}
+                  onChange={(e) => setCaInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && lookupToken()}
+                />
+                <button className="btn" onClick={lookupToken} disabled={loading || !caInput.trim()}>
+                  {loading ? <Icons.Loader /> : <Icons.Search />}
+                  {loading ? "Fetching…" : "Lookup"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="card">
+              <div className="card-title">🐦 X (Twitter) Social Search</div>
+              <p style={{ fontSize: 12, color: "#475569", marginBottom: 12 }}>
+                Find posts mentioning a CA or ticker. Recipients are ranked by engagement impact (likes × 2 + retweets × 3 + views × 0.01).
+              </p>
+              <div className="input-row">
+                <input
+                  className="inp"
+                  placeholder="$TICKER or CA — e.g. $WIF or 0x833589f..."
+                  value={socialTicker}
+                  onChange={(e) => setSocialTicker(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && searchSocial()}
+                />
+                <button className="btn" onClick={searchSocial} disabled={socialSearchLoading || !socialTicker.trim()}>
+                  {socialSearchLoading ? <Icons.Loader /> : <Icons.Search />}
+                  {socialSearchLoading ? "Searching…" : "Search"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* How it works */}
+          <div className="card" style={{ borderStyle: "dashed" }}>
+            <div className="card-title">💡 How it works</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {(tab === "holder"
+                ? [
+                    ["1", "Enter CA or $TICKER", "Paste any contract address or ticker to auto-resolve token info and top holders."],
+                    ["2", "Set filters & distribution", "Filter by minimum balance. Choose equal split or weighted by holdings."],
+                    ["3", "Review & send", "Select recipients, set airdrop token & amount, then execute."],
+                  ]
+                : [
+                    ["1", "Search by ticker or CA", "Find all X posts mentioning the token. Ranked by impact score."],
+                    ["2", "Filter by engagement", "Set minimum likes/views threshold to target high-impact accounts."],
+                    ["3", "Distribute by impact", "Accounts with more engagement get proportionally more tokens."],
+                  ]
+              ).map(([n, title, desc]) => (
+                <div key={n} style={{ display: "flex", gap: 10 }}>
+                  <div style={{ width: 22, height: 22, borderRadius: "50%", background: nc.color, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, flexShrink: 0, marginTop: 1 }}>{n}</div>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "#e2e8f0", marginBottom: 2 }}>{title}</div>
+                    <div style={{ fontSize: 12, color: "#475569" }}>{desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── STEP 2: Review ── */}
+      {step === 2 && (
+        <div className="fade-in">
+          {tab === "holder" && tokenInfo && (
+            <>
+              {/* Token info */}
+              <div className="card">
+                <div className="card-title">📋 Token Info</div>
+                <div className="token-info">
+                  <div className="token-stat">
+                    <div className="token-stat-label">Ticker</div>
+                    <div className="token-stat-val" style={{ color: nc.accent }}>${tokenInfo.ticker}</div>
+                  </div>
+                  <div className="token-stat">
+                    <div className="token-stat-label">Network</div>
+                    <div className="token-stat-val">{nc.name}</div>
+                  </div>
+                  <div className="token-stat">
+                    <div className="token-stat-label">Holders</div>
+                    <div className="token-stat-val green">{formatNum(tokenInfo.holders)}</div>
+                  </div>
+                  <div className="token-stat">
+                    <div className="token-stat-label">Price</div>
+                    <div className="token-stat-val purple">${tokenInfo.price}</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span className="mono" style={{ fontSize: 11, color: "#475569", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>{tokenInfo.ca}</span>
+                  <button className="btn btn-ghost" style={{ padding: "4px 8px", fontSize: 11 }} onClick={() => copyToClipboard(tokenInfo.ca, "ca")}>
+                    {copiedId === "ca" ? <Icons.Check /> : <Icons.Copy />}
+                    {copiedId === "ca" ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Airdrop settings */}
+              <div className="card">
+                <div className="card-title">⚙️ Airdrop Settings</div>
+                <div className="filter-row">
+                  <span className="filter-label">Airdrop token CA:</span>
+                  <input className="inp" style={{ flex: 1 }} placeholder="Token to distribute (CA or $ticker)" value={airdropToken} onChange={(e) => setAirdropToken(e.target.value)} />
+                </div>
+                <div className="filter-row">
+                  <span className="filter-label">Total amount:</span>
+                  <input className="inp-sm" type="number" placeholder="e.g. 10000" value={airdropAmount} onChange={(e) => setAirdropAmount(e.target.value)} />
+                  <span className="filter-label">Min balance:</span>
+                  <input className="inp-sm" type="number" placeholder="e.g. 1000" value={minBalance} onChange={(e) => setMinBalance(e.target.value)} />
+                </div>
+                <div className="filter-row">
+                  <span className="filter-label">Distribution:</span>
+                  <select value={distMode} onChange={(e) => setDistMode(e.target.value)}>
+                    <option value="equal">Equal split</option>
+                    <option value="weighted">Weighted by balance</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Holder table */}
+              <div className="card">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <div className="card-title" style={{ margin: 0 }}>👤 Top Holders ({selectedHolders.length} selected)</div>
+                  <div style={{ fontSize: 12, color: "#475569" }}>
+                    <span style={{ cursor: "pointer", color: nc.accent }} onClick={() => setHolders((h) => h.map((x) => ({ ...x, selected: true })))}>All</span>
+                    {" / "}
+                    <span style={{ cursor: "pointer", color: "#ef4444" }} onClick={() => setHolders((h) => h.map((x) => ({ ...x, selected: false })))}>None</span>
+                  </div>
+                </div>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>✓</th><th>Wallet</th><th>Balance</th><th>Share%</th><th>Allocation</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {holdersWithAlloc.map((h) => (
+                        <tr key={h.id}>
+                          <td><input type="checkbox" className="chk" checked={h.selected} onChange={() => toggleHolder(h.id)} /></td>
+                          <td><span className="mono">{h.address}</span></td>
+                          <td className="mono">{formatNum(h.balance)}</td>
+                          <td><span className="badge badge-blue">{h.percentage}%</span></td>
+                          <td className="mono" style={{ color: nc.accent }}>{h.selected && airdropAmount ? h.allocation : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {airdropAmount && (
+                  <div className="alloc-total">
+                    Total: <span>{selectedHolders.reduce((s, h) => s + h.allocation, 0).toFixed(2)}</span> / {airdropAmount} tokens
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {tab === "social" && socialPosts.length > 0 && (
+            <>
+              {/* Social filters */}
+              <div className="card">
+                <div className="card-title">⚙️ Airdrop Settings</div>
+                <div className="filter-row">
+                  <span className="filter-label">Airdrop token CA:</span>
+                  <input className="inp" style={{ flex: 1 }} placeholder="Token to distribute (CA or $ticker)" value={airdropToken} onChange={(e) => setAirdropToken(e.target.value)} />
+                </div>
+                <div className="filter-row">
+                  <span className="filter-label">Total amount:</span>
+                  <input className="inp-sm" type="number" placeholder="e.g. 10000" value={airdropAmount} onChange={(e) => setAirdropAmount(e.target.value)} />
+                </div>
+                <div className="filter-row">
+                  <span className="filter-label">Min likes:</span>
+                  <input className="inp-sm" type="number" value={minLikes} onChange={(e) => setMinLikes(e.target.value)} />
+                  <span className="filter-label">Min views:</span>
+                  <input className="inp-sm" type="number" value={minViews} onChange={(e) => setMinViews(e.target.value)} />
+                </div>
+                <div className="filter-row">
+                  <span className="filter-label">Distribution:</span>
+                  <select value={distMode} onChange={(e) => setDistMode(e.target.value)}>
+                    <option value="equal">Equal split</option>
+                    <option value="weighted">Weighted by impact score</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Social posts */}
+              <div className="card">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <div className="card-title" style={{ margin: 0 }}>
+                    <Icons.Trophy /> Top Posts ({selectedSocial.length} selected)
+                  </div>
+                  <div style={{ fontSize: 12, color: "#475569" }}>
+                    <span style={{ cursor: "pointer", color: nc.accent }} onClick={() => setSocialPosts((p) => p.map((x) => ({ ...x, selected: true })))}>All</span>
+                    {" / "}
+                    <span style={{ cursor: "pointer", color: "#ef4444" }} onClick={() => setSocialPosts((p) => p.map((x) => ({ ...x, selected: false })))}>None</span>
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {socialWithAlloc.filter((p) =>
+                    (!minLikes || p.likes >= parseInt(minLikes)) &&
+                    (!minViews || p.views >= parseInt(minViews))
+                  ).map((p, idx) => (
+                    <div key={p.id} style={{ background: "#070B14", border: `1px solid ${p.selected ? nc.color + "55" : "#1e2940"}`, borderRadius: 10, padding: 12, cursor: "pointer", transition: ".15s" }}
+                      onClick={() => togglePost(p.id)}>
+                      <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                        <input type="checkbox" className="chk" checked={p.selected} onChange={() => {}} onClick={(e) => e.stopPropagation()} />
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                            <span style={{ fontWeight: 700, color: "#e2e8f0", fontSize: 13 }}>{p.username}</span>
+                            {idx === 0 && <span className="badge badge-purple">🥇 Top Impact</span>}
+                            {idx === 1 && <span className="badge badge-blue">🥈 #2</span>}
+                          </div>
+                          <p style={{ fontSize: 12, color: "#94a3b8", lineHeight: 1.5, marginBottom: 8 }}>{p.content}</p>
+                          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                            {[
+                              ["❤️", formatNum(p.likes)],
+                              ["🔁", formatNum(p.retweets)],
+                              ["👁️", formatNum(p.views)],
+                              ["💬", formatNum(p.replies)],
+                            ].map(([icon, val]) => (
+                              <span key={icon} style={{ fontSize: 11, color: "#475569" }}>{icon} {val}</span>
+                            ))}
+                          </div>
+                          <div style={{ marginTop: 8 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#475569", marginBottom: 3 }}>
+                              <span>Impact score</span>
+                              <span style={{ color: nc.accent, fontWeight: 700 }}>{formatNum(p.impact)}</span>
+                            </div>
+                            <div className="impact-bar"><div className="impact-fill" style={{ width: `${Math.min(100, (p.impact / 200000) * 100)}%` }} /></div>
+                          </div>
+                          {p.selected && airdropAmount && (
+                            <div style={{ marginTop: 6, fontSize: 11, color: nc.accent, fontWeight: 600 }}>
+                              Allocation: {p.allocation} tokens
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Proceed button */}
+          <button
+            className="btn"
+            style={{ width: "100%", justifyContent: "center", padding: "12px" }}
+            disabled={
+              !airdropToken.trim() ||
+              !airdropAmount ||
+              (tab === "holder" ? selectedHolders.length === 0 : selectedSocial.length === 0)
+            }
+            onClick={() => setStep(3)}
+          >
+            <Icons.Airdrop /> Review & Distribute →
+          </button>
+        </div>
+      )}
+
+      {/* ── STEP 3: Distribute ── */}
+      {step === 3 && (
+        <div className="fade-in">
+          <div className="card">
+            <div className="card-title">📊 Distribution Summary</div>
+            <div>
+              {[
+                ["Network", nc.name],
+                ["Mode", tab === "holder" ? "Holder Airdrop" : "Social Airdrop"],
+                ["Token", airdropToken],
+                ["Total amount", `${airdropAmount} tokens`],
+                ["Recipients", tab === "holder" ? `${selectedHolders.length} wallets` : `${selectedSocial.length} accounts`],
+                ["Distribution", distMode === "equal" ? "Equal split" : "Weighted"],
+              ].map(([k, v]) => (
+                <div key={k} className="summary-row">
+                  <span style={{ fontSize: 13, color: "#475569" }}>{k}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#e2e8f0" }}>{v}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* TX progress */}
+          {txList.length > 0 && (
+            <div className="card">
+              <div className="card-title">📡 Transaction Log</div>
+              <div style={{ maxHeight: 300, overflowY: "auto" }}>
+                {txList.map((tx) => (
+                  <div key={tx.id} className="tx-item">
+                    <span className={`badge ${tx.status === "success" ? "badge-green" : "badge-red"}`}>
+                      {tx.status === "success" ? <Icons.Check /> : "✕"}
+                      {tx.status}
+                    </span>
+                    <span className="mono" style={{ flex: 1, fontSize: 11, color: "#94a3b8" }}>{tx.to}</span>
+                    <span style={{ fontSize: 12, color: nc.accent, fontWeight: 600 }}>{tx.amount} tkn</span>
+                    <span className="mono" style={{ fontSize: 10, color: "#334155" }}>{tx.hash}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {status !== "done" && (
+            <button className="btn" style={{ width: "100%", justifyContent: "center", padding: "12px" }} onClick={executeAirdrop} disabled={status === "sending"}>
+              {status === "sending" ? <><Icons.Loader /> Sending {txList.length}/{tab === "holder" ? selectedHolders.length : selectedSocial.length}…</> : <><Icons.Send /> Execute Airdrop</>}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ── STEP 4: Done ── */}
+      {step === 4 && (
+        <div className="fade-in">
+          <div className="card" style={{ textAlign: "center" }}>
+            <div className="done-icon">✓</div>
+            <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>Airdrop Complete!</h2>
+            <p style={{ color: "#475569", fontSize: 13, marginBottom: 20 }}>
+              {txList.filter((t) => t.status === "success").length} of {txList.length} transactions confirmed.
+            </p>
+            <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+              {[
+                ["✅ Success", txList.filter((t) => t.status === "success").length, "badge-green"],
+                ["❌ Failed", txList.filter((t) => t.status === "failed").length, "badge-red"],
+                ["🪙 Distributed", `${txList.filter((t) => t.status === "success").reduce((s, t) => s + t.amount, 0).toFixed(2)} tkn`, "badge-blue"],
+              ].map(([label, val, cls]) => (
+                <div key={label} className={`badge ${cls}`} style={{ padding: "8px 14px", fontSize: 13, borderRadius: 10 }}>
+                  {label}: <strong style={{ marginLeft: 4 }}>{val}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-title">📋 Transaction History</div>
+            <div style={{ maxHeight: 320, overflowY: "auto" }}>
+              {txList.map((tx) => (
+                <div key={tx.id} className="tx-item">
+                  <span className={`badge ${tx.status === "success" ? "badge-green" : "badge-red"}`} style={{ fontSize: 10 }}>
+                    {tx.status === "success" ? "✓" : "✕"}
+                  </span>
+                  <span className="mono" style={{ flex: 1, fontSize: 11, color: "#94a3b8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tx.to}</span>
+                  <span style={{ fontSize: 12, color: nc.accent, fontWeight: 600, whiteSpace: "nowrap" }}>{tx.amount} tkn</span>
+                  <button className="btn btn-ghost" style={{ padding: "3px 7px", fontSize: 10 }} onClick={() => copyToClipboard(tx.hash, tx.id)}>
+                    {copiedId === tx.id ? "✓" : <Icons.Copy />}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button className="btn btn-ghost" style={{ width: "100%", justifyContent: "center", padding: "11px" }} onClick={reset}>
+            ↩ New Airdrop
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
